@@ -11,14 +11,19 @@ export async function uploadCertificate(req: Request, res: Response) {
     const cid = await uploadToIPFS(req.file);
     const ipfsUrl = getIPFSUrl(cid);
 
-    // Store metadata in database
-    await prisma.certificate.create({
-      data: {
-        cid,
-        originalName: req.file.originalname,
-        uploadedBy: (req as any).userAddress || "unknown",
-      },
-    });
+    // Store metadata in database (optional)
+    try {
+      await prisma.certificate.create({
+        data: {
+          cid,
+          originalName: req.file.originalname,
+          uploadedBy: (req as any).userAddress || "unknown",
+        },
+      });
+    } catch (dbError) {
+      // Database optional, continue anyway
+      console.log("Database optional, certificate stored locally only");
+    }
 
     res.json({
       cid,

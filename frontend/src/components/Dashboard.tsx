@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useWallet } from "../hooks/useWallet";
-import { getSupplierShipments, getManufacturerShipments, getShipment } from "../utils/api";
-import { ethers } from "ethers";
+import { getSupplierShipments, getManufacturerShipments } from "../utils/api";
 
 interface Shipment {
   id: string;
@@ -19,22 +18,16 @@ export function Dashboard() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (account && userRole) {
-      loadShipments();
-    }
-  }, [account, userRole]);
-
-  async function loadShipments() {
-    if (!account) return;
+  const loadShipments = useCallback(async () => {
+    if (!account || !userRole) return;
 
     try {
       setLoading(true);
       let data: Shipment[] = [];
 
-      if (userRole?.role === "Supplier") {
+      if (userRole.role === "Supplier") {
         data = await getSupplierShipments(account);
-      } else if (userRole?.role === "Manufacturer") {
+      } else if (userRole.role === "Manufacturer") {
         data = await getManufacturerShipments(account);
       }
 
@@ -44,7 +37,13 @@ export function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [account, userRole]);
+
+  useEffect(() => {
+    if (account && userRole) {
+      loadShipments();
+    }
+  }, [account, userRole, loadShipments]);
 
   const statusLabels = ["Created", "Passed", "Failed"];
   const statusColors = ["bg-gray-200", "bg-green-200 text-green-800", "bg-red-200 text-red-800"];
@@ -75,7 +74,17 @@ export function Dashboard() {
         <div className="text-center py-8">Loading...</div>
       ) : shipments.length === 0 ? (
         <div className="p-6 bg-gray-50 border border-gray-200 rounded-lg">
-          <p className="text-gray-600">No shipments found.</p>
+          <p className="text-gray-600 mb-2">No shipments found.</p>
+          {userRole?.role === "Supplier" && (
+            <p className="text-sm text-gray-500">
+              💡 <strong>Tip:</strong> Scroll down to "Create New Shipment" to create your first shipment!
+            </p>
+          )}
+          {userRole?.role === "Manufacturer" && (
+            <p className="text-sm text-gray-500">
+              💡 Shipments will appear here once a supplier creates one for you.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid gap-4">

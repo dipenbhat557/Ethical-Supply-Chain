@@ -10,19 +10,25 @@ export async function getUser(req: Request, res: Response) {
     const participant = await contract.getParticipant(address);
     
     // Also check database
-    let user = await prisma.user.findUnique({
-      where: { address: address.toLowerCase() },
-    });
-
-    if (!user) {
-      // Create user in database if not exists
-      user = await prisma.user.create({
-        data: {
-          address: address.toLowerCase(),
-          role: ["None", "Supplier", "Manufacturer", "Auditor"][Number(participant.role)],
-          name: participant.name,
-        },
+    let user = null;
+    try {
+      user = await prisma.user.findUnique({
+        where: { address: address.toLowerCase() },
       });
+
+      if (!user && participant.role !== 0) {
+        // Create user in database if not exists
+        user = await prisma.user.create({
+          data: {
+            address: address.toLowerCase(),
+            role: ["None", "Supplier", "Manufacturer", "Auditor"][Number(participant.role)],
+            name: participant.name || "",
+          },
+        });
+      }
+    } catch (dbError) {
+      // Database optional, continue with mock data
+      console.log("Database connection optional, using mock data only");
     }
 
     res.json({

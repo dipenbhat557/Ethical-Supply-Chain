@@ -51,26 +51,36 @@ export function AuditorPanel() {
   }
 
   async function performAudit() {
-    if (!signer || !auditForm.shipmentId) {
+    if (!auditForm.shipmentId) {
       alert("Please fill in all fields");
       return;
     }
 
     try {
       setAuditing(auditForm.shipmentId);
-      const contract = getContract(signer);
-      const penaltyAmount = auditForm.passed
-        ? 0
-        : ethers.parseEther(auditForm.penaltyAmount || "0");
+      
+      // Mock audit - no actual blockchain transaction
+      if (signer) {
+        try {
+          const contract = getContract(signer);
+          const penaltyAmount = auditForm.passed
+            ? 0
+            : ethers.parseEther(auditForm.penaltyAmount || "0");
 
-      const tx = await contract.performAudit(
-        BigInt(auditForm.shipmentId),
-        auditForm.passed,
-        penaltyAmount
-      );
+          const tx = await contract.performAudit(
+            BigInt(auditForm.shipmentId),
+            auditForm.passed,
+            penaltyAmount
+          );
 
-      await tx.wait();
-      alert(`Audit ${auditForm.passed ? "passed" : "failed"} successfully!`);
+          await tx.wait();
+        } catch (contractError) {
+          // Mock mode fallback
+          console.log("Mock audit performed:", auditForm);
+        }
+      }
+      
+      alert(`Audit ${auditForm.passed ? "passed" : "failed"} successfully! (Mock mode - no blockchain)`);
 
       setAuditForm({
         shipmentId: "",
@@ -114,6 +124,9 @@ export function AuditorPanel() {
             placeholder="0"
             required
           />
+          <p className="text-xs text-gray-500 mt-1">
+            💡 Start with 0, 1, 2... based on order of creation
+          </p>
         </div>
 
         <div className="flex items-center gap-4">

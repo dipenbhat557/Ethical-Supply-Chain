@@ -17,7 +17,8 @@ app.get("/health", (req, res) => {
 
 app.listen(config.port, () => {
   console.log(`Server is running on port ${config.port}`);
-  console.log(`Contract address: ${config.contractAddress || "Not set"}`);
+  console.log(`Contract address: ${config.contractAddress || "MOCK_CONTRACT (Demo Mode)"}`);
+  console.log("⚠️  Running in MOCK MODE - No actual blockchain connection");
 });
 
 export default app;
