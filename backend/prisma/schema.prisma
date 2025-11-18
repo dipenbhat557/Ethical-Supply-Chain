@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  address       String   @unique
+  name          String?
+  email         String?
+  role          String   // "supplier", "manufacturer", "auditor"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  shipmentsAsSupplier    Shipment[] @relation("SupplierShipments")
+  shipmentsAsManufacturer Shipment[] @relation("ManufacturerShipments")
+}
+
+model Shipment {
+  id            String   @id @default(uuid())
+  onChainId     BigInt   @unique
+  supplierAddress String
+  manufacturerAddress String
+  material      String
+  quantity      BigInt
+  cid           String   // IPFS CID
+  status        String   // "Created", "AuditedPass", "AuditedFail"
+  timestamp     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  supplier      User     @relation("SupplierShipments", fields: [supplierAddress], references: [address])
+  manufacturer  User     @relation("ManufacturerShipments", fields: [manufacturerAddress], references: [address])
+  
+  audits        Audit[]
+
+  @@index([supplierAddress])
+  @@index([manufacturerAddress])
+  @@index([status])
+}
+
+model Audit {
+  id            String   @id @default(uuid())
+  shipmentId    String
+  auditorAddress String
+  passed        Boolean
+  penaltyAmount BigInt?
+  timestamp     DateTime @default(now())
+  
+  shipment      Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
+  @@index([auditorAddress])
+}
+
+model Certificate {
+  id            String   @id @default(uuid())
+  cid           String   @unique
+  originalName  String
+  filePath      String?
+  uploadedBy    String
+  uploadedAt    DateTime @default(now())
+}
